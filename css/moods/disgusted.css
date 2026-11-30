@@ -1,0 +1,49 @@
+/* Disgusted / put off: a clean slate. Crisp white, fresh mint, lots of air. */
+body[data-mood="disgusted"] { background: #ffffff; }
+.page-disgusted { --ink: #13201c; --muted: #66756f; --mint: #17a37a; --mint-soft: #e5f6f0; --line: #e6ece9; color: var(--ink); font-family: 'Manrope', sans-serif; }
+.page-disgusted section { padding: 56px clamp(20px, 8vw, 120px); }
+.page-disgusted h3 { font-weight: 700; }
+
+.d-nav { display: flex; justify-content: space-between; align-items: center; padding: 24px clamp(20px, 8vw, 120px); }
+.d-brand { font-weight: 800; font-size: 1.35rem; letter-spacing: -.02em; text-decoration: none; }
+.d-link { text-decoration: none; color: var(--muted); font-weight: 500; }
+
+.d-hero { padding-top: 72px !important; padding-bottom: 32px !important; }
+.d-hero h1 { font-size: clamp(2.8rem, 7vw, 5.4rem); line-height: 1; letter-spacing: -.04em; font-weight: 800; margin-bottom: 20px; }
+.d-hero p { font-size: 1.15rem; color: var(--muted); max-width: 48ch; }
+
+.d-picker { display: grid; gap: 20px; padding-top: 16px !important; padding-bottom: 16px !important; }
+.d-picker fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+.d-picker legend { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin-bottom: 10px; padding: 0; }
+.d-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.d-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.d-chip span { display: inline-block; padding: 11px 20px; border-radius: 999px; border: 1.5px solid var(--line); font-weight: 600; cursor: pointer; transition: all .2s; }
+.d-chip span:hover { border-color: var(--mint); }
+.d-chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
+.d-chip input:focus-visible + span { outline: 3px solid #4c8dff; outline-offset: 2px; }
+
+.d-results { padding-top: 24px !important; }
+.d-count { font-weight: 700; color: var(--mint); margin-bottom: 18px; }
+.d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+.d-card { border: 1.5px solid var(--line); border-radius: 22px; padding: 22px; display: grid; gap: 4px; animation: page-in .35s ease both; transition: border-color .2s; }
+.d-card:hover { border-color: var(--mint); }
+.d-card-art { height: 190px; display: grid; place-items: center; margin-bottom: 12px; background: #fafcfb; border-radius: 16px; padding: 10px 0; }
+.d-card-art .watch { height: 170px; width: auto; }
+.d-card h3 { font-size: 1.1rem; }
+.d-card p { color: var(--muted); font-size: .85rem; }
+.d-card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-weight: 700; }
+.d-add, .d-btn { border: 0; background: var(--mint); color: #fff; padding: 9px 18px; border-radius: 999px; font-weight: 700; }
+.d-add:hover, .d-btn:hover { background: #128a67; }
+.d-empty { padding: 40px; text-align: center; border: 1.5px dashed var(--line); border-radius: 22px; display: grid; gap: 14px; justify-items: center; color: var(--muted); }
+
+.d-assure { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; background: var(--mint-soft); }
+.d-assure-item { display: grid; gap: 8px; }
+.d-assure-item .icon { color: var(--mint); }
+.d-assure-item p { color: var(--muted); }
+
+.d-footer { color: var(--muted); border-top: 1px solid var(--line); }
+.d-footer .foot-brand { color: var(--ink); font-weight: 800; }
+
+@media (max-width: 800px) {
+  .d-assure { grid-template-columns: 1fr; }
+}

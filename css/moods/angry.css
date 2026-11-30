@@ -1,0 +1,57 @@
+/* Angry / frustrated: utilitarian and calm. Cool slate and teal, no motion, no red. */
+body[data-mood="angry"] { background: #f3f5f7; }
+.page-angry { --ink: #1f2933; --muted: #5f6b7a; --teal: #0f766e; --line: #d9dee4; color: var(--ink); font-family: 'Inter', sans-serif; }
+#store.enter .page-angry { animation: none; }
+.page-angry section { padding: 40px clamp(16px, 5vw, 64px); }
+.page-angry h2 { font-size: 1.35rem; font-weight: 700; }
+.page-angry .icon { color: var(--teal); }
+
+.a-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px clamp(16px, 5vw, 64px); background: #fff; border-bottom: 1px solid var(--line); }
+.a-brand { font-weight: 700; font-size: 1.2rem; text-decoration: none; }
+.a-call { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; color: var(--teal); }
+
+.a-hero { background: #fff; padding-top: 48px !important; padding-bottom: 48px !important; border-bottom: 1px solid var(--line); }
+.a-hero h1 { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 700; letter-spacing: -.01em; }
+.a-hero p { color: var(--muted); margin: 6px 0 22px; font-size: 1.05rem; }
+.a-search { display: flex; align-items: center; gap: 12px; max-width: 760px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
+.a-search:focus-within { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(15, 118, 110, .15); }
+.a-search input { flex: 1; border: 0; outline: 0; padding: 16px 0; font-size: 1.05rem; background: transparent; }
+
+.a-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.a-actions > * { display: flex; gap: 14px; align-items: center; text-align: left; padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; }
+.a-actions > *:hover { border-color: var(--teal); }
+.a-actions span { display: grid; font-size: .85rem; color: var(--muted); }
+.a-actions strong { color: var(--ink); font-size: .98rem; }
+
+.a-list { padding-top: 0 !important; }
+.a-list-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+.a-list-head label { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+.a-list-head select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.a-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.a-table th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 16px; background: #f8f9fa; border-bottom: 1px solid var(--line); }
+.a-table td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: .95rem; }
+.a-table tr:last-child td { border-bottom: 0; }
+.a-table .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.a-thumb { width: 56px; }
+.a-thumb .watch { height: 60px; width: auto; }
+.a-muted { color: var(--muted); font-size: .85rem; }
+.a-reserve { padding: 8px 16px; border-radius: 8px; border: 1.5px solid var(--teal); background: #fff; color: var(--teal); font-weight: 600; }
+.a-reserve:hover { background: var(--teal); color: #fff; }
+.a-empty { padding: 24px; text-align: center; color: var(--muted); background: #fff; border: 1px solid var(--line); border-top: 0; }
+
+.a-policy ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 32px; }
+.a-policy li { display: flex; gap: 10px; align-items: center; }
+
+.a-footer { background: #fff; border-top: 1px solid var(--line); color: var(--muted); }
+.a-footer .foot-brand { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .a-actions { grid-template-columns: repeat(2, 1fr); }
+  .a-policy ul { grid-template-columns: 1fr; }
+  .a-table th:nth-child(3), .a-table td:nth-child(3) { display: none; }
+}
+@media (max-width: 520px) {
+  .a-actions { grid-template-columns: 1fr; }
+  .a-thumb { display: none; }
+  .a-table th:first-child { display: none; }
+}

@@ -1,0 +1,50 @@
+/* Sad: soft, slow and spacious. Muted blue-lavender, gentle serif, slow fades. */
+body[data-mood="sad"] { background: #eef0f6; }
+.page-sad { --ink: #3d4660; --muted: #7a829a; --accent: #7d8fc4; --card: #f8f8fc; color: var(--ink); font-family: 'Lora', Georgia, serif; }
+#store.enter .page-sad { animation-duration: 1.4s; }
+.page-sad section { padding: 88px clamp(20px, 8vw, 120px); }
+.page-sad h2 { font-weight: 400; font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: 40px; text-align: center; }
+.page-sad h3 { font-weight: 500; }
+
+.sd-nav { display: flex; justify-content: space-between; align-items: center; padding: 28px clamp(20px, 8vw, 120px); }
+.sd-brand { font-size: 1.4rem; text-decoration: none; letter-spacing: .04em; }
+.sd-nav nav { display: flex; gap: 28px; font-family: 'Inter', sans-serif; font-size: .9rem; }
+.sd-nav nav a { text-decoration: none; color: var(--muted); }
+.sd-nav nav a:hover { color: var(--ink); }
+
+.sd-hero { min-height: 62vh; display: grid; place-content: center; justify-items: center; text-align: center; gap: 24px; background: linear-gradient(180deg, #eef0f6, #e6e3f1); }
+.sd-hero h1 { font-weight: 400; font-size: clamp(3rem, 7vw, 5.4rem); letter-spacing: -.01em; animation: fade-slow 2s ease both; }
+.sd-hero p { max-width: 44ch; font-size: 1.2rem; color: var(--muted); line-height: 1.75; animation: fade-slow 2s .4s ease both; }
+.sd-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 10px; animation: fade-slow 2s .8s ease both; }
+.sd-btn { font-family: 'Inter', sans-serif; padding: 14px 28px; border-radius: 999px; background: var(--accent); color: #fff; text-decoration: none; border: 1px solid var(--accent); font-size: .95rem; transition: background .6s; }
+.sd-btn:hover { background: #6a7cb3; }
+.sd-btn.ghost { background: transparent; color: var(--ink); border-color: #c9cee0; }
+.sd-btn.ghost:hover { background: #fff; }
+@keyframes fade-slow { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.sd-quote { margin: 0; padding: 72px clamp(20px, 8vw, 120px); text-align: center; background: #e6e3f1; }
+.sd-quote p { font-style: italic; font-size: clamp(1.4rem, 3vw, 2rem); color: var(--ink); opacity: .85; }
+
+.sd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; max-width: 1100px; margin: 0 auto; }
+.sd-card { background: var(--card); border-radius: 28px; padding: 40px 28px 32px; text-align: center; display: grid; gap: 8px; justify-items: center; box-shadow: 0 20px 50px rgba(61, 70, 96, .06); transition: transform 1s ease, box-shadow 1s ease; }
+.sd-card:hover { transform: translateY(-4px); box-shadow: 0 28px 60px rgba(61, 70, 96, .1); }
+.sd-card-art { height: 220px; display: grid; place-items: center; margin-bottom: 16px; }
+.sd-card-art .watch { height: 220px; width: auto; }
+.sd-card h3 { font-size: 1.35rem; }
+.sd-card p { color: var(--muted); font-family: 'Inter', sans-serif; font-size: .88rem; }
+.sd-card .sd-price { color: var(--ink); opacity: .7; }
+.sd-note { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--accent) !important; }
+
+.sd-comforts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; max-width: 1100px; margin: 0 auto; }
+.sd-comfort { display: grid; gap: 10px; text-align: center; justify-items: center; }
+.sd-comfort .icon { color: var(--accent); }
+.sd-comfort h3 { font-size: 1.25rem; }
+.sd-comfort p { color: var(--muted); font-family: 'Inter', sans-serif; font-size: .95rem; max-width: 30ch; }
+
+.sd-footer { background: #e6e3f1; color: var(--ink); font-family: 'Inter', sans-serif; }
+.sd-footer .foot-brand { font-family: 'Lora', serif; font-size: 1.3rem; }
+
+@media (max-width: 900px) {
+  .sd-grid, .sd-comforts { grid-template-columns: 1fr; }
+  .page-sad section { padding: 64px 22px; }
+}

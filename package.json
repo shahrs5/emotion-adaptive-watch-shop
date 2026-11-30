@@ -1,0 +1,10 @@
+{
+  "name": "emotion-adaptive-watch-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HCI prototype: a watch shop landing page that adapts to the visitor's facial expression (on-device, face-api).",
+  "scripts": {
+    "start": "npx --yes serve -l 8000 ."
+  },
+  "license": "MIT"
+}

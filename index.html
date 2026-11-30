@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridian Watch House</title>
+  <meta name="description" content="An emotion-adaptive storefront prototype: the landing page changes with the visitor's facial expression.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2213%22 fill=%22%230f0f11%22 stroke=%22%23c8a96a%22 stroke-width=%223%22/%3E%3Cpath d=%22M16 9v7l5 3%22 stroke=%22%23c8a96a%22 stroke-width=%222.5%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/moods/neutral.css">
+  <link rel="stylesheet" href="css/moods/happy.css">
+  <link rel="stylesheet" href="css/moods/surprised.css">
+  <link rel="stylesheet" href="css/moods/sad.css">
+  <link rel="stylesheet" href="css/moods/fearful.css">
+  <link rel="stylesheet" href="css/moods/angry.css">
+  <link rel="stylesheet" href="css/moods/disgusted.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="gate-open">
+
+  <!-- Entry screen: ask how to pick the mood -->
+  <section id="gate" class="gate" data-step="welcome" aria-labelledby="gate-title">
+    <div class="gate-inner">
+      <div class="gate-brand"><span class="gate-mark" aria-hidden="true"></span><span id="gate-shop">Meridian</span><small>Watch House</small></div>
+
+      <div class="gate-panel" data-panel="welcome">
+        <h1 id="gate-title">Welcome in.</h1>
+        <p class="gate-lede">This store adapts to how you’re feeling. Let the camera take a quick look. It runs entirely on this device, and nothing is recorded or sent anywhere.</p>
+        <div class="gate-actions">
+          <button class="g-btn primary" data-action="scan"><span aria-hidden="true">📷</span> Read my mood</button>
+          <button class="g-btn" data-action="pick">I’ll choose myself</button>
+          <button class="g-btn ghost" data-action="skip">Skip, just browse</button>
+        </div>
+        <button class="g-link" data-action="kiosk">Start in-store kiosk mode →</button>
+      </div>
+
+      <div class="gate-panel" data-panel="scan">
+        <div class="cam-slot" data-cam-slot="scan"></div>
+        <div class="scan-side">
+          <p class="scan-status" id="scan-status" aria-live="polite">Loading face models…</p>
+          <div class="progress" aria-hidden="true"><span id="scan-progress"></span></div>
+          <ul class="bars" id="scan-bars" aria-label="Live expression scores"></ul>
+          <button class="g-btn ghost" data-action="cancel">Cancel</button>
+        </div>
+      </div>
+
+      <div class="gate-panel" data-panel="result">
+        <div class="result-emoji" id="result-emoji" aria-hidden="true"></div>
+        <h2 id="result-title"></h2>
+        <p class="gate-lede" id="result-text"></p>
+        <ul class="bars compact" id="result-bars" aria-label="Average expression scores"></ul>
+        <div class="gate-actions">
+          <button class="g-btn primary" data-action="accept">Show my store</button>
+          <button class="g-btn" data-action="pick">Not quite, let me pick</button>
+          <button class="g-btn ghost" data-action="scan">Scan again</button>
+        </div>
+      </div>
+
+      <div class="gate-panel" data-panel="pick">
+        <h2>How are you feeling?</h2>
+        <div class="mood-grid" id="pick-grid"></div>
+        <button class="g-btn ghost" data-action="back">Back</button>
+      </div>
+
+      <div class="gate-panel" data-panel="error">
+        <h2 id="error-title">Couldn’t read your mood</h2>
+        <p class="gate-lede" id="error-text"></p>
+        <div class="gate-actions">
+          <button class="g-btn primary" data-action="pick">Choose myself</button>
+          <button class="g-btn" data-action="scan">Try again</button>
+          <button class="g-btn ghost" data-action="skip">Just browse</button>
+        </div>
+      </div>
+
+      <div class="gate-panel" data-panel="attract">
+        <div class="cam-slot" data-cam-slot="attract"></div>
+        <div class="scan-side">
+          <h2 id="attract-title">Step up to the screen</h2>
+          <p class="gate-lede" id="attract-text" aria-live="polite">The store will adapt to you automatically. Processing happens on this device; nothing is recorded.</p>
+          <div class="progress" aria-hidden="true"><span id="attract-progress"></span></div>
+          <button class="g-btn ghost" data-action="exit-kiosk">Exit kiosk mode</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The camera lives here and is moved into whichever slot needs it -->
+  <div id="cam" class="cam" hidden>
+    <video id="cam-video" playsinline muted></video>
+    <canvas id="cam-overlay"></canvas>
+  </div>
+
+  <main id="store" tabindex="-1"></main>
+
+  <!-- Floating mood control, visible on every store page -->
+  <aside id="dock" class="dock" hidden>
+    <div class="dock-panel" id="dock-panel" hidden>
+      <p class="dock-title">Store mood</p>
+      <p class="dock-source" id="dock-source"></p>
+      <div class="mood-grid small" id="dock-grid"></div>
+      <div class="dock-actions">
+        <button data-action="scan">📷 Rescan</button>
+        <button data-action="home">Start over</button>
+      </div>
+      <details class="dock-why">
+        <summary>Why does the page look like this?</summary>
+        <p id="dock-rationale"></p>
+      </details>
+      <p class="dock-privacy">🔒 Detection runs on this device. No images are stored or sent.</p>
+    </div>
+    <div class="dock-bar">
+      <div class="cam-slot dock-cam" data-cam-slot="dock"></div>
+      <button class="dock-toggle" id="dock-toggle" aria-expanded="false" aria-controls="dock-panel">
+        <span class="dock-emoji" id="dock-emoji"></span>
+        <span class="dock-label"><small>Mood</small><strong id="dock-label"></strong></span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

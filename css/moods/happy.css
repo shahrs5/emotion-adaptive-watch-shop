@@ -1,0 +1,80 @@
+/* Happy: sunny, rounded, playful. Warm yellow, coral and mint. */
+body[data-mood="happy"] { background: #fff7e8; }
+.page-happy { --ink: #2b1d12; --sun: #ffc83d; --coral: #ff6b57; --mint: #2fbf8f; --cream: #fff7e8; color: var(--ink); font-family: 'Inter', sans-serif; }
+.page-happy h1, .page-happy h2, .page-happy h3, .page-happy .h-brand, .page-happy .h-btn, .page-happy .h-hello { font-family: 'Fredoka', sans-serif; }
+.page-happy section { padding: 64px clamp(20px, 6vw, 80px); }
+.page-happy h2 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; margin-bottom: 28px; }
+
+.h-ribbon { background: var(--ink); color: #fff3d6; text-align: center; padding: 10px 16px; font-size: .9rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; }
+.h-ribbon strong { color: var(--sun); letter-spacing: .06em; }
+
+.h-nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px clamp(20px, 6vw, 80px); }
+.h-brand { font-size: 1.8rem; font-weight: 700; text-decoration: none; color: var(--coral); }
+.h-nav nav { display: flex; gap: 8px; }
+.h-nav nav a { text-decoration: none; padding: 8px 16px; border-radius: 999px; font-weight: 500; }
+.h-nav nav a:hover { background: #ffe7a8; }
+.h-bag { display: inline-flex; gap: 8px; align-items: center; border: 2px solid var(--ink); background: #fff; padding: 8px 16px; border-radius: 999px; font-weight: 600; }
+
+.h-hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; min-height: 68vh; }
+.h-hello { display: inline-block; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 6px 16px; font-weight: 600; margin-bottom: 20px; box-shadow: 4px 4px 0 var(--sun); }
+.h-hero h1 { font-size: clamp(2.8rem, 6.5vw, 5.2rem); line-height: 1.02; font-weight: 700; margin-bottom: 20px; }
+.h-lede { font-size: 1.15rem; max-width: 46ch; margin-bottom: 30px; color: #5a4636; }
+.h-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.h-btn {
+  display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px; font-size: 1.1rem; font-weight: 600;
+  background: var(--coral); color: #fff; text-decoration: none; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transition: transform .15s, box-shadow .15s;
+}
+.h-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.h-btn.alt { background: var(--sun); color: var(--ink); }
+
+.h-hero-art { position: relative; display: grid; place-items: center; min-height: 420px; }
+.h-blob { position: absolute; width: min(420px, 90%); aspect-ratio: 1; background: radial-gradient(circle at 30% 30%, #ffe38a, var(--sun) 60%, #ffaf3d); border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; animation: blob 9s ease-in-out infinite; }
+.h-hero-watch { position: relative; width: min(230px, 60%); animation: bob 4s ease-in-out infinite; filter: drop-shadow(0 24px 26px rgba(120, 60, 0, .3)); }
+.h-confetti { position: absolute; width: 14px; height: 14px; border-radius: 4px; animation: float 6s ease-in-out infinite; }
+.h-confetti.c1 { top: 8%; left: 14%; background: var(--coral); transform: rotate(20deg); }
+.h-confetti.c2 { top: 18%; right: 10%; background: var(--mint); border-radius: 50%; animation-delay: -1s; }
+.h-confetti.c3 { bottom: 14%; left: 8%; background: #7a8cff; animation-delay: -2s; }
+.h-confetti.c4 { bottom: 8%; right: 18%; background: var(--coral); border-radius: 50%; animation-delay: -3s; }
+.h-confetti.c5 { top: 46%; left: 2%; background: var(--sun); outline: 2px solid var(--ink); animation-delay: -4s; }
+.h-confetti.c6 { top: 4%; left: 52%; background: #7a8cff; border-radius: 50%; animation-delay: -5s; }
+@keyframes blob { 50% { border-radius: 58% 42% 37% 63% / 55% 61% 39% 45%; transform: rotate(8deg); } }
+@keyframes bob { 50% { transform: translateY(-14px) rotate(-3deg); } }
+@keyframes float { 50% { transform: translateY(-18px) rotate(160deg); } }
+
+.h-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.h-card { position: relative; background: var(--tint); border: 2px solid var(--ink); border-radius: 26px; padding: 22px; display: grid; gap: 4px; box-shadow: 5px 5px 0 var(--ink); transition: transform .2s; }
+.h-card:hover { transform: translateY(-6px) rotate(-1deg); }
+.h-card-art { height: 200px; display: grid; place-items: center; margin-bottom: 10px; }
+.h-card-art .watch { height: 200px; width: auto; }
+.h-card h3 { font-size: 1.35rem; font-weight: 600; }
+.h-card p { font-size: .85rem; color: #5a4636; }
+.h-card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.h-price { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 1.1rem; }
+.h-add { background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 8px 18px; font-weight: 600; }
+.h-add:hover { background: var(--coral); }
+.h-heart { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; display: grid; place-items: center; }
+.h-heart:hover { color: var(--coral); }
+
+.h-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.h-tile { border-radius: 30px; padding: 40px; display: grid; gap: 12px; border: 2px solid var(--ink); }
+.h-tile.sun { background: var(--sun); }
+.h-tile.coral { background: var(--coral); color: #fff; }
+.h-tile h3 { font-size: 2rem; font-weight: 600; }
+.h-tile p { font-size: 1.05rem; max-width: 36ch; }
+.h-tile a { font-family: 'Fredoka', sans-serif; font-weight: 600; justify-self: start; background: #fff; color: var(--ink); text-decoration: none; padding: 10px 20px; border-radius: 999px; border: 2px solid var(--ink); }
+
+.h-share { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
+.h-share > div { max-width: 560px; }
+.h-share h2 { margin-bottom: 8px; }
+.h-share p { color: #5a4636; font-size: 1.1rem; }
+.h-share .h-btn { background: var(--mint); }
+
+.h-footer { background: var(--ink); color: #fff3d6; }
+.h-footer .foot-brand { font-family: 'Fredoka', sans-serif; font-size: 1.5rem; color: var(--sun); }
+
+@media (max-width: 900px) {
+  .h-hero, .h-tiles { grid-template-columns: 1fr; }
+  .h-grid { grid-template-columns: repeat(2, 1fr); }
+  .h-nav nav { display: none; }
+  .h-hero-art { min-height: 300px; order: -1; }
+}
