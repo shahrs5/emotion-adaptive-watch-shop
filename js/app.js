@@ -14,17 +14,19 @@ import * as disgusted from './pages/disgusted.js';
 
 const PAGES = { neutral, happy, surprised, sad, fearful, angry, disgusted };
 
-// Kiosk timings
-const KIOSK_READ_FRAMES = 12; // ~2 s of face frames before deciding
-const KIOSK_LOST_MS = 1500; // face lost while reading → start over
-const KIOSK_IDLE_MS = 8000; // visitor gone this long → back to attract screen
+const params = new URLSearchParams(location.search);
+
+// How often the mood is re-checked. `?every=10` overrides it (handy for demos).
+const RESCAN_SECONDS = Math.max(5, Number(params.get('every')) || 30);
+const BANNER_MS = 2200; // how long "mood change detected" shows before the UI switches
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const gate = $('#gate');
 const store = $('#store');
-const dock = $('#dock');
-const dockPanel = $('#dock-panel');
-const dockToggle = $('#dock-toggle');
+const bar = $('#moodbar');
+const panel = $('#mb-panel');
+const panelToggle = $('#mb-toggle');
+const autoToggle = $('#auto-toggle');
 const cam = $('#cam');
 const video = $('#cam-video');
 const overlay = $('#cam-overlay');
@@ -42,26 +44,31 @@ const ctx = {
 
 const state = {
   mood: null,
-  source: null,
+  source: null, // 'camera' | 'manual' | 'link'
   confidence: null,
-  pending: null, // camera result awaiting confirmation
-  run: 0, // bumping this cancels any running scan/kiosk loop
-  kiosk: false,
-  kioskRescan: false,
+  run: 0, // bumping this cancels the running calibration / monitor loop
+  camLive: false,
+  auto: true, // re-check every RESCAN_SECONDS
+  monitoring: false,
+  checking: false,
+  scanNow: false,
+  nextAt: 0,
+  note: '', // result of the last check, shown in the bar
+  version: 0, // bumped on every mood change; stale checks are discarded
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pct = (v) => `${Math.round(v * 100)}%`;
+const label = (m) => MOODS[m].label.toLowerCase();
 
 /* ---------------------------------------------------------------- gate -- */
 
 function showGate(step) {
   gate.hidden = false;
-  gate.dataset.step = step;
   document.body.classList.add('gate-open');
   gate.querySelectorAll('.gate-panel').forEach((p) => (p.hidden = p.dataset.panel !== step));
-  closeDock();
-  const heading = gate.querySelector(`[data-panel="${step}"] h1, [data-panel="${step}"] h2, [data-panel="${step}"] .scan-status`);
+  closePanel();
+  const heading = gate.querySelector(`[data-panel="${step}"] h1, [data-panel="${step}"] h2`);
   if (heading) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
@@ -71,6 +78,13 @@ function showGate(step) {
 function hideGate() {
   gate.hidden = true;
   document.body.classList.remove('gate-open');
+}
+
+function showPick(note, suggestion) {
+  $('#pick-note').textContent = note;
+  document.querySelectorAll('#pick-grid .mood-btn').forEach((b) => b.classList.toggle('suggested', b.dataset.mood === suggestion));
+  hideCam();
+  showGate('pick');
 }
 
 /* -------------------------------------------------------------- camera -- */
@@ -87,15 +101,20 @@ function placeCam(slotName) {
 function hideCam() {
   cam.hidden = true;
   document.body.appendChild(cam);
-  overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+  if (video.srcObject) video.play().catch(() => {});
 }
 
 function stopCapture() {
   state.run++;
-  state.kiosk = false;
+  state.camLive = false;
   detector.stopCamera(video);
   hideCam();
-  dock.classList.remove('live');
+  clearOverlay();
+  bar.classList.remove('live');
+}
+
+function clearOverlay() {
+  overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
 }
 
 function drawFace(result) {
@@ -115,12 +134,25 @@ function drawFace(result) {
   g.lineWidth = Math.max(3, w / 160);
   g.lineCap = 'round';
   g.beginPath();
-  // corner brackets
   g.moveTo(x, y + c); g.lineTo(x, y); g.lineTo(x + c, y);
   g.moveTo(x + width - c, y); g.lineTo(x + width, y); g.lineTo(x + width, y + c);
   g.moveTo(x + width, y + height - c); g.lineTo(x + width, y + height); g.lineTo(x + width - c, y + height);
   g.moveTo(x + c, y + height); g.lineTo(x, y + height); g.lineTo(x, y + height - c);
   g.stroke();
+}
+
+const CAMERA_ERRORS = {
+  NotAllowedError: 'Camera access was blocked',
+  SecurityError: 'Camera access was blocked',
+  NotFoundError: 'No camera was found',
+  NotReadableError: 'The camera is busy in another app',
+  InsecureContextError: 'The camera needs a secure page (https or localhost)',
+};
+const cameraError = (err) => CAMERA_ERRORS[err?.name] || 'The face models couldn’t load';
+
+async function openCamera() {
+  await detector.loadModels();
+  await detector.startCamera(video);
 }
 
 /* ---------------------------------------------------------------- bars -- */
@@ -131,35 +163,21 @@ function buildBars(el) {
   ).join('');
 }
 
-function updateBars(el, expressions, highlight) {
+function updateBars(el, expressions) {
+  let top = null;
+  if (expressions) top = Object.entries(expressions).sort((a, b) => b[1] - a[1])[0][0];
   for (const li of el.children) {
     const v = expressions ? expressions[li.dataset.m] : 0;
     li.querySelector('i').style.width = pct(v);
     li.querySelector('b').textContent = pct(v);
-    li.classList.toggle('top', li.dataset.m === highlight);
+    li.classList.toggle('top', li.dataset.m === top);
   }
 }
 
-/* ---------------------------------------------------------------- scan -- */
+/* ----------------------------------------------------------- calibrate -- */
 
-const ERRORS = {
-  NotAllowedError: ['Camera access was blocked', 'Your browser didn’t allow the camera. You can allow it from the address bar and try again, or just pick your mood yourself.'],
-  SecurityError: ['Camera access was blocked', 'This page isn’t allowed to use the camera. You can still pick your mood yourself.'],
-  NotFoundError: ['No camera found', 'We couldn’t find a camera on this device. You can still pick your mood yourself.'],
-  NotReadableError: ['The camera is busy', 'Another app seems to be using the camera. Close it and try again.'],
-  InsecureContextError: ['The camera needs a secure page', 'Open this site over https or from localhost (see the README), or pick your mood yourself.'],
-  NoFace: ['We couldn’t see a face', 'Try facing the camera in good, even light, or pick your mood yourself.'],
-};
-
-function showError(err) {
-  console.warn('[emotion]', err);
-  const [title, text] = ERRORS[err?.name] || ['Something went wrong', `The face models couldn’t load (${err?.message || 'unknown error'}). You can still pick your mood yourself.`];
-  $('#error-title').textContent = title;
-  $('#error-text').textContent = text;
-  showGate('error');
-}
-
-async function runScan() {
+// Arrival: start the camera, read the face for ~2.5 s, go straight to the store.
+async function calibrate() {
   stopCapture();
   const run = state.run;
   const cancelled = () => run !== state.run;
@@ -167,140 +185,155 @@ async function runScan() {
   const progress = $('#scan-progress');
   const bars = $('#scan-bars');
 
-  showGate('scan');
+  showGate('calibrate');
   updateBars(bars, null);
   progress.style.width = '0%';
-  status.textContent = 'Loading face models…';
+  status.textContent = 'Starting the camera… allow access if your browser asks.';
 
   try {
-    await detector.loadModels();
-    if (cancelled()) return;
-    status.textContent = 'Starting the camera… allow access if your browser asks.';
-    await detector.startCamera(video);
-    if (cancelled()) return detector.stopCamera(video);
-    placeCam('scan');
+    await openCamera();
+    if (cancelled()) {
+      // The visitor switched to choosing manually; keep the stream for the periodic checks.
+      state.camLive = !!video.srcObject;
+      return;
+    }
   } catch (err) {
-    if (!cancelled()) showError(err);
+    if (!cancelled()) showPick(`${cameraError(err)}, so tell us how you’re feeling and we’ll set up the store for you.`);
     return;
   }
+  state.camLive = true;
+  placeCam('calibrate');
+  status.textContent = 'Look at the screen for a moment…';
 
-  status.textContent = 'Look at the camera…';
   const res = await detector.sample(video, {
     cancelled,
     onFrame(r, p) {
       drawFace(r);
       updateBars(bars, r?.expressions);
       progress.style.width = pct(Math.min(p, 1));
-      status.textContent = r ? 'Reading your expression… hold still' : 'Looking for your face… make sure it’s well lit';
+      status.textContent = r ? 'Calibrating… hold still for a moment.' : 'Looking for your face… make sure it’s well lit.';
     },
   });
   if (!res || cancelled()) return;
+  clearOverlay();
 
-  stopCapture();
-  if (res.samples.length < 5) return showError({ name: 'NoFace' });
-
+  const later = ` We’ll keep checking every ${RESCAN_SECONDS} seconds.`;
+  if (res.samples.length < 5) {
+    return showPick(`We couldn’t see your face clearly, so pick how you’re feeling.${later}`);
+  }
   const d = detector.decide(res.averages);
-  state.pending = { mood: d.mood, confidence: d.confidence, source: 'camera' };
-  const m = MOODS[d.mood];
-  $('#result-emoji').textContent = m.emoji;
-  $('#result-title').textContent = `You look ${m.label.toLowerCase()} (${pct(d.confidence)})`;
-  $('#result-text').textContent = `We’ll open our “${m.page}” store for you: ${m.blurb.toLowerCase()}. Not right? Pick another one.`;
-  updateBars($('#result-bars'), res.averages, d.mood);
-  showGate('result');
+  if (d.uncertain) {
+    return showPick(`We couldn’t tell for sure (our best guess is highlighted), so pick how you’re feeling.${later}`, d.mood);
+  }
+  state.note = `Detected ${pct(d.confidence)}`;
+  applyMood(d.mood, { source: 'camera', confidence: d.confidence });
+  startMonitor();
 }
 
-/* --------------------------------------------------------------- kiosk -- */
+/* ------------------------------------------------------------- monitor -- */
 
-function attract(title, text, progress = 0) {
-  $('#attract-title').textContent = title;
-  $('#attract-text').textContent = text;
-  $('#attract-progress').style.width = pct(progress);
+function startMonitor() {
+  if (!state.camLive) return;
+  placeCam('bar');
+  bar.classList.add('live');
+  if (state.monitoring) return;
+  state.monitoring = true;
+  monitorLoop(state.run).finally(() => (state.monitoring = false));
 }
 
-function attractIdle() {
-  attract('Step up to the screen', 'The store will adapt to you automatically. Processing happens on this device; nothing is recorded.');
+async function monitorLoop(run) {
+  const alive = () => run === state.run && state.camLive;
+  state.nextAt = Date.now() + RESCAN_SECONDS * 1000;
+  while (alive()) {
+    const due = state.auto && !document.hidden && Date.now() >= state.nextAt;
+    if (state.scanNow || due) {
+      state.scanNow = false;
+      await checkMood(alive);
+      state.nextAt = Date.now() + RESCAN_SECONDS * 1000;
+      continue;
+    }
+    if (!state.auto) state.nextAt = Date.now() + RESCAN_SECONDS * 1000;
+    renderStatus();
+    await sleep(250);
+  }
+  renderStatus();
 }
 
-function setParam(key, value) {
-  const url = new URL(location.href);
-  if (value == null) url.searchParams.delete(key);
-  else url.searchParams.set(key, value);
-  history.replaceState(null, '', url);
-}
+// One periodic check. Only switches the UI when a different mood is read clearly.
+async function checkMood(alive) {
+  const version = state.version;
+  const stale = () => !alive() || state.version !== version;
+  state.checking = true;
+  renderStatus();
+  const res = await detector.sample(video, { faceFrames: 10, timeout: 6000, cancelled: () => !alive(), onFrame: drawFace });
+  state.checking = false;
+  clearOverlay();
+  // The visitor changed the mood by hand while we were looking: their choice wins.
+  if (!res || stale()) return renderStatus();
 
-async function startKiosk() {
-  stopCapture();
-  state.kiosk = true;
-  const run = state.run;
-  const cancelled = () => run !== state.run;
-  setParam('kiosk', '1');
-  showGate('attract');
-  attract('Getting ready…', 'Loading face models and starting the camera.');
-
-  try {
-    await detector.loadModels();
-    if (cancelled()) return;
-    await detector.startCamera(video);
-    if (cancelled()) return detector.stopCamera(video);
-    placeCam('attract');
-  } catch (err) {
-    state.kiosk = false;
-    setParam('kiosk', null);
-    if (!cancelled()) showError(err);
+  const current = state.mood;
+  if (res.samples.length < 4) {
+    state.note = `Couldn’t see you, kept ${label(current)}`;
+    return;
+  }
+  const d = detector.decide(res.averages);
+  if (d.uncertain) {
+    state.note = `Not sure, kept ${label(current)}`;
+    return;
+  }
+  if (d.mood === current) {
+    state.confidence = d.confidence;
+    state.source = 'camera';
+    state.note = `No change (${pct(d.confidence)})`;
+    updateBar();
     return;
   }
 
-  attractIdle();
-  let phase = 'waiting';
-  let samples = [];
-  let lastFace = 0;
+  await announceChange(current, d.mood);
+  if (stale()) return hideBanner();
+  state.note = `Changed from ${label(current)}`;
+  applyMood(d.mood, { source: 'camera', confidence: d.confidence });
+  setTimeout(hideBanner, 600);
+}
 
-  const toAttract = () => {
-    phase = 'waiting';
-    samples = [];
-    dock.hidden = true;
-    dock.classList.remove('live');
-    showGate('attract');
-    placeCam('attract');
-    attractIdle();
-  };
-
-  while (!cancelled()) {
-    if (state.kioskRescan) {
-      state.kioskRescan = false;
-      toAttract();
-    }
-    const r = await detector.detectOnce(video);
-    if (cancelled()) break;
-    const now = performance.now();
-    drawFace(r);
-
-    if (r) {
-      lastFace = now;
-      if (phase === 'waiting') {
-        phase = 'reading';
-        samples = [];
-        attract('Hi there! 👋', 'Reading your expression… one moment.');
-      }
-      if (phase === 'reading') {
-        samples.push(r.expressions);
-        $('#attract-progress').style.width = pct(samples.length / KIOSK_READ_FRAMES);
-        if (samples.length >= KIOSK_READ_FRAMES) {
-          const d = detector.decide(detector.average(samples));
-          applyMood(d.mood, { source: 'kiosk', confidence: d.confidence });
-          placeCam('dock');
-          dock.classList.add('live');
-          phase = 'showing';
-        }
-      }
-    } else if (phase === 'reading' && now - lastFace > KIOSK_LOST_MS) {
-      phase = 'waiting';
-      attractIdle();
-    } else if (phase === 'showing' && now - lastFace > KIOSK_IDLE_MS) {
-      toAttract();
-    }
-    await sleep(phase === 'showing' ? 400 : 150);
+function renderStatus() {
+  const status = $('#mb-status');
+  const check = $('#mb-check');
+  check.textContent = state.camLive ? 'Check now' : 'Turn on camera';
+  check.disabled = state.checking;
+  if (!state.camLive) {
+    status.textContent = state.source === 'link' ? 'Camera off · set by link' : 'Camera off · chosen by you';
+    return;
   }
+  if (state.checking) {
+    status.textContent = 'Checking your mood…';
+    return;
+  }
+  const lead = state.note ? `${state.note} · ` : '';
+  if (!state.auto) {
+    status.textContent = `${lead}Auto-detect paused`;
+    return;
+  }
+  const secs = Math.max(0, Math.ceil((state.nextAt - Date.now()) / 1000));
+  status.textContent = `${lead}Next check in ${secs}s`;
+}
+
+/* -------------------------------------------------------------- banner -- */
+
+async function announceChange(from, to) {
+  const a = MOODS[from];
+  const b = MOODS[to];
+  $('#banner-text').textContent = `${a.emoji} ${a.label} → ${b.emoji} ${b.label}. We’re updating the UI…`;
+  const banner = $('#mood-banner');
+  banner.hidden = false;
+  banner.classList.remove('out');
+  await sleep(BANNER_MS);
+}
+
+function hideBanner() {
+  const banner = $('#mood-banner');
+  banner.classList.add('out');
+  setTimeout(() => (banner.hidden = true), 300);
 }
 
 /* --------------------------------------------------------------- store -- */
@@ -309,6 +342,7 @@ function applyMood(mood, { source = 'manual', confidence = null } = {}) {
   if (!isMood(mood)) mood = 'neutral';
   const page = PAGES[mood];
   Object.assign(state, { mood, source, confidence });
+  state.version++;
 
   document.body.dataset.mood = mood;
   store.innerHTML = page.render(ctx);
@@ -318,39 +352,33 @@ function applyMood(mood, { source = 'manual', confidence = null } = {}) {
   void store.offsetWidth; // restart the entrance animation
   store.classList.add('enter');
 
-  updateDock();
+  updateBar();
   hideGate();
+  closePanel();
   window.scrollTo(0, 0);
   store.focus({ preventScroll: true });
   document.title = `${SHOP.name} · ${MOODS[mood].page}`;
-  setParam('mood', mood);
 }
 
-function updateDock() {
+function updateBar() {
   const m = MOODS[state.mood];
-  dock.hidden = false;
-  $('#dock-emoji').textContent = m.emoji;
-  $('#dock-label').textContent = m.label;
-  $('#dock-rationale').textContent = m.rationale;
-  const sources = {
-    camera: `Detected by camera · ${pct(state.confidence ?? 0)} confidence`,
-    kiosk: `Kiosk · detected ${pct(state.confidence ?? 0)} · camera on`,
-    manual: 'Chosen by you',
-    link: 'Set by link',
-    default: 'Default store',
-  };
-  $('#dock-source').textContent = `${m.page} · ${sources[state.source] || ''}`;
-  dock.querySelectorAll('.mood-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === state.mood)));
+  bar.hidden = false;
+  $('#mb-emoji').textContent = m.emoji;
+  $('#mb-label').textContent = state.source === 'camera' && state.confidence != null ? `${m.label} · ${pct(state.confidence)}` : m.label;
+  $('#mb-rationale').textContent = `${m.page}: ${m.rationale}`;
+  bar.querySelectorAll('.mood-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === state.mood)));
+  autoToggle.checked = state.camLive && state.auto;
+  renderStatus();
 }
 
-function openDock() {
-  dockPanel.hidden = false;
-  dockToggle.setAttribute('aria-expanded', 'true');
+function openPanel() {
+  panel.hidden = false;
+  panelToggle.setAttribute('aria-expanded', 'true');
 }
 
-function closeDock() {
-  dockPanel.hidden = true;
-  dockToggle.setAttribute('aria-expanded', 'false');
+function closePanel() {
+  panel.hidden = true;
+  panelToggle.setAttribute('aria-expanded', 'false');
 }
 
 function moodButtons(el, compact) {
@@ -363,16 +391,23 @@ function moodButtons(el, compact) {
   }).join('');
 }
 
-function goHome() {
-  stopCapture();
-  setParam('kiosk', null);
-  setParam('mood', null);
-  Object.assign(state, { mood: null, source: null, confidence: null, pending: null });
-  dock.hidden = true;
-  store.innerHTML = '';
-  document.body.dataset.mood = 'none';
-  document.title = `${SHOP.name} ${SHOP.sub}`;
-  showGate('welcome');
+// Turn the camera on from the bar (after a manual start or a blocked camera).
+async function enableCamera() {
+  if (state.camLive) return true;
+  $('#mb-status').textContent = 'Starting the camera…';
+  try {
+    await openCamera();
+  } catch (err) {
+    toast(`${cameraError(err)}. You can keep choosing your mood yourself.`);
+    autoToggle.checked = false;
+    renderStatus();
+    return false;
+  }
+  state.camLive = true;
+  state.auto = true;
+  updateBar();
+  startMonitor();
+  return true;
 }
 
 /* -------------------------------------------------------------- toasts -- */
@@ -383,44 +418,30 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3600);
 }
 
 /* -------------------------------------------------------------- events -- */
 
 const ACTIONS = {
-  scan() {
-    closeDock();
-    if (state.kiosk) state.kioskRescan = true;
-    else runScan();
+  calibrate() {
+    calibrate();
   },
   pick() {
-    stopCapture();
-    showGate('pick');
+    // Keep the camera running so the 30-second checks can start after the choice.
+    state.run++;
+    const live = state.camLive;
+    hideCam();
+    clearOverlay();
+    state.camLive = live && !!video.srcObject;
+    showPick(state.camLive ? `Pick how you’re feeling. We’ll keep checking every ${RESCAN_SECONDS} seconds.` : 'Pick how you’re feeling.');
   },
-  skip() {
-    stopCapture();
-    applyMood('neutral', { source: 'default' });
-  },
-  back() {
-    showGate('welcome');
-  },
-  cancel() {
-    stopCapture();
-    if (state.mood) hideGate();
-    else showGate('welcome');
-  },
-  accept() {
-    if (state.pending) applyMood(state.pending.mood, state.pending);
-  },
-  kiosk() {
-    startKiosk();
-  },
-  'exit-kiosk'() {
-    goHome();
-  },
-  home() {
-    goHome();
+  async 'check-now'() {
+    if (!state.camLive) {
+      if (await enableCamera()) state.scanNow = true;
+      return;
+    }
+    state.scanNow = true;
   },
 };
 
@@ -432,9 +453,16 @@ document.addEventListener('click', (e) => {
   }
   const moodBtn = e.target.closest('.mood-btn');
   if (moodBtn) {
-    if (!state.kiosk) stopCapture();
+    const fromBar = !!moodBtn.closest('#moodbar');
+    state.note = '';
     applyMood(moodBtn.dataset.mood, { source: 'manual' });
-    closeDock();
+    if (fromBar && state.camLive && state.auto) {
+      // A deliberate choice shouldn't be overridden 30 seconds later.
+      state.auto = false;
+      updateBar();
+      toast('Auto-detect paused so your choice sticks. Turn it back on under “Change mood”.');
+    }
+    startMonitor();
     return;
   }
   const toastEl = e.target.closest('[data-toast]');
@@ -442,35 +470,41 @@ document.addEventListener('click', (e) => {
     toast(toastEl.dataset.toast);
     return;
   }
-  if (e.target.closest('#dock-toggle')) {
-    if (dockPanel.hidden) openDock();
-    else closeDock();
+  if (e.target.closest('#mb-toggle')) {
+    if (panel.hidden) openPanel();
+    else closePanel();
     return;
   }
-  if (!e.target.closest('#dock')) closeDock();
+  if (!e.target.closest('#moodbar')) closePanel();
+});
+
+autoToggle.addEventListener('change', async () => {
+  if (autoToggle.checked && !state.camLive) {
+    await enableCamera();
+    return;
+  }
+  state.auto = autoToggle.checked;
+  if (state.auto) state.nextAt = Date.now() + RESCAN_SECONDS * 1000;
+  renderStatus();
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  if (!dockPanel.hidden) {
-    closeDock();
-    dockToggle.focus();
-  } else if (!gate.hidden && state.mood && !state.kiosk) {
-    ACTIONS.cancel();
+  if (e.key === 'Escape' && !panel.hidden) {
+    closePanel();
+    panelToggle.focus();
   }
 });
 
 /* ---------------------------------------------------------------- boot -- */
 
 $('#gate-shop').textContent = SHOP.name;
+$('#every-label').textContent = RESCAN_SECONDS;
 moodButtons($('#pick-grid'));
-moodButtons($('#dock-grid'), true);
+moodButtons($('#bar-grid'), true);
 buildBars($('#scan-bars'));
-buildBars($('#result-bars'));
 
-const params = new URLSearchParams(location.search);
-if (params.has('kiosk')) startKiosk();
-else if (isMood(params.get('mood'))) applyMood(params.get('mood'), { source: 'link' });
-else showGate('welcome');
+// `?mood=sad` opens a page directly without the camera (for demos and screenshots).
+if (isMood(params.get('mood'))) applyMood(params.get('mood'), { source: 'link' });
+else calibrate();
 
 setInterval(() => tickHands(store), 1000);

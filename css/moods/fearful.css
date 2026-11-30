@@ -77,5 +77,5 @@ body[data-mood="fearful"] { background: #f6f9f8; }
 @media (max-width: 860px) {
   .f-hero, .f-steps ol, .f-grid { grid-template-columns: 1fr; }
   .f-call { font-size: .85rem; padding: 8px 12px; white-space: nowrap; }
-  .f-call-lead { display: none; }
+  .f-call-lead, .f-brand small { display: none; }
 }

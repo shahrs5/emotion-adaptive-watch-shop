@@ -9,6 +9,9 @@ export const EXPRESSIONS = ['neutral', 'happy', 'sad', 'angry', 'fearful', 'disg
 // averages at least this much, it wins over neutral.
 const NON_NEUTRAL_THRESHOLD = 0.25;
 
+// Below this, the reading is treated as "can't tell" and the current mood is kept.
+const MIN_CONFIDENCE = 0.25;
+
 let faceapi = null;
 let loading = null;
 let stream = null;
@@ -86,7 +89,7 @@ export function decide(avg) {
   if (mood === 'neutral' && ranked[1][1] >= NON_NEUTRAL_THRESHOLD) {
     [mood, confidence] = ranked[1];
   }
-  return { mood, confidence, ranked };
+  return { mood, confidence, ranked, uncertain: confidence < MIN_CONFIDENCE };
 }
 
 /**
